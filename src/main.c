@@ -28,6 +28,33 @@ char *UNDERGROUND_TYPES[] = {
     "underworld",
 };
 
+char *SITE_TYPES[] = {
+    "camp",
+    "castle",
+    "cave",
+    "dark fortress",
+    "dark pits",
+    "forest retreat",
+    "fort",
+    "fortress",
+    "fortress",
+    "hamlet",
+    "hillocks",
+    "labyrinth",
+    "lair",
+    "monastery",
+    "mountain hall",
+    "mountain halls",
+    "mysterious dungeon",
+    "mysterious lair",
+    "mysterious palace",
+    "shrine",
+    "tomb",
+    "tower",
+    "town",
+    "vault",
+};
+
 typedef struct LegendsRegion {
     i32 id;   // 'id' from the XML (mostly for padding)
     i32 type; // index into the REGION_TYPES table
@@ -40,9 +67,22 @@ typedef struct LegendsUndergroundRegion {
     i32 depth;
 } LegendsUndergroundRegion;
 
+typedef struct LegendsSite {
+    i32 id;
+    i32 type;
+    i32 coord_x;
+    i32 coord_y;
+    i32 rect_x0;
+    i32 rect_y0;
+    i32 rect_x1;
+    i32 rect_y1;
+    char *name;
+} LegendsSite;
+
 typedef struct LegendsParse {
     LegendsRegion *regions;
     LegendsUndergroundRegion *underground_regions;
+    LegendsSite *sites;
 } LegendsParse;
 
 i32 find_enum_string(char **arr, size_t size, char *region_type)
@@ -143,6 +183,49 @@ i32 parse_underground_regions(LegendsParse *state, xmlNode *node)
     return count;
 }
 
+i32 parse_site_coord(char *s, i32 coord)
+{
+    if (coord == 0) {
+        return atoi(s);
+    } else if (coord == 1) {
+        return atoi(strchr(s, ',') + 1);
+    } else {
+        return -1;
+    }
+}
+
+void parse_site_rectangle(char *s, i32 *x0, i32 *y0, i32 *x1, i32 *y1)
+{
+    char copy[128];
+
+    assert(strlen(s) < sizeof copy);
+    strncpy(copy, s, sizeof copy);
+
+    i32 i = 0;
+
+    for (char *t = strtok(copy, ",;"); t; t = strtok(NULL, ",;")) {
+        switch (i) {
+            case 0:
+                *x0 = atoi(t);
+                break;
+
+            case 1:
+                *y0 = atoi(t);
+                break;
+
+            case 2:
+                *x1 = atoi(t);
+                break;
+
+            case 3:
+                *y1 = atoi(t);
+                break;
+        }
+
+        i++;
+    }
+}
+
 i32 parse_sites(LegendsParse *state, xmlNode *node)
 {
     i32 count = 0;
@@ -154,6 +237,39 @@ i32 parse_sites(LegendsParse *state, xmlNode *node)
             continue;
 
         assert(streq("site", (char *)curr->name));
+
+        xmlNode *id     = find_by_tag(curr, "id");
+        xmlNode *type   = find_by_tag(curr, "type");
+        xmlNode *name   = find_by_tag(curr, "name");
+        xmlNode *coords = find_by_tag(curr, "coords");
+        xmlNode *rectangle = find_by_tag(curr, "rectangle");
+
+        assert(id);
+        assert(type);
+
+        i32 type_idx = find_enum_string(SITE_TYPES, ARRSIZE(SITE_TYPES), (char *)type->children->content);
+        if (type_idx < 0) {
+            printf("could not find '%s' in type lookup\n", type->children->content);
+            assert(type_idx < 0);
+        }
+
+        i32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+
+        parse_site_rectangle((char *)rectangle->children->content, &x0, &y0, &x1, &y1);
+
+        LegendsSite site = {
+            .id = atoi((char *)id->children->content),
+            .type = type_idx,
+            .coord_x = parse_site_coord((char *)coords->children->content, 0),
+            .coord_y = parse_site_coord((char *)coords->children->content, 1),
+            .rect_x0 = x0,
+            .rect_y0 = y0,
+            .rect_x1 = x1,
+            .rect_y1 = y1,
+            .name = strdup((char *)name->children->content),
+        };
+
+        arrput(state->sites, site);
     }
 
     return count;
