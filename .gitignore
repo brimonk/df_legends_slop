@@ -2,3 +2,4 @@ slop
 *.d
 *.o
 legends/*.xml
+.gdb_history

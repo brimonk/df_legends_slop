@@ -1,8 +1,361 @@
+// Brian Chrzanowski
+// DF Slop Tube Project
+//
+// 1. Parse Legends Mode XML for Historical Figures
+
 #define COMMON_IMPLEMENTATION
 #include "common.h"
 
 #include <libxml/parser.h>
 #include <libxml/tree.h>
+
+char *REGION_TYPES[] = {
+    "Desert",
+    "Forest",
+    "Glacier",
+    "Grassland",
+    "Hills",
+    "Lake",
+    "Mountains",
+    "Ocean",
+    "Tundra",
+    "Wetland",
+};
+
+typedef struct LegendsRegion {
+    i32 id;   // 'id' from the XML (mostly for padding)
+    i32 type; // index into the REGION_TYPES table
+    char *name;
+} LegendsRegion;
+
+typedef struct LegendsUndergroundRegion {
+    int type;
+    char *name;
+} LegendsUndergroundRegion;
+
+typedef struct LegendsParse {
+    LegendsRegion *regions;
+    LegendsUndergroundRegion *underground_regions;
+} LegendsParse;
+
+i32 find_region_type(char *region_type)
+{
+    for (i32 i = 0; i < ARRSIZE(REGION_TYPES); i++) {
+        if (streq(REGION_TYPES[i], region_type)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+xmlNode *find_by_tag(xmlNode *parent, const char *name)
+{
+    for (xmlNode *curr = parent->children; curr; curr = curr->next) {
+        if (curr->type == XML_ELEMENT_NODE && xmlStrcmp(curr->name, (const xmlChar *)name) == 0) {
+            return curr;
+        }
+    }
+    return NULL;
+}
+
+// parse_regions:
+i32 parse_regions(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("regions", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        if (!streq("region", (char *)curr->name)) {
+            printf("found %s instead of 'region'\n", curr->name);
+            assert(streq("region", (char *)curr->name));
+        }
+
+        xmlNode *id   = find_by_tag(curr, "id");
+        xmlNode *name = find_by_tag(curr, "name");
+        xmlNode *type = find_by_tag(curr, "type");
+
+        assert(id);
+        assert(name);
+        assert(type);
+
+        i32 region_idx = find_region_type((char *)type->children->content);
+        if (region_idx < 0) {
+            printf("could not find %s in region lookup\n", type->children->content);
+            assert(region_idx < 0);
+        }
+    }
+
+    return count;
+}
+
+i32 parse_underground_regions(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("underground_regions", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("underground_region", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_sites(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("sites", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("site", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_world_constructions(LegendsParse *state, xmlNode *node)
+{
+    // TODO I don't even know what's in here.
+    i32 count = 0;
+    return count;
+}
+
+i32 parse_artifacts(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("artifacts", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("artifact", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_historical_figures(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("historical_figures", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("historical_figure", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_entity_populations(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("entity_populations", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("entity_population", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_entities(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("entities", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("entity", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_historical_events(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("historical_events", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("historical_event", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_historical_event_collections(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("historical_event_collections", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("historical_event_collection", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_historical_eras(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("historical_eras", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("historical_era", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_written_contents(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("written_contents", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("written_content", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_poetic_forms(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("poetic_forms", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("poetic_form", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_musical_forms(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("musical_forms", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("musical_form", (char *)curr->name));
+    }
+
+    return count;
+}
+
+i32 parse_dance_forms(LegendsParse *state, xmlNode *node)
+{
+    i32 count = 0;
+
+    assert(streq("dance_forms", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type != XML_ELEMENT_NODE)
+            continue;
+
+        assert(streq("dance_form", (char *)curr->name));
+    }
+
+    return count;
+}
+
+// parse_df_world: parses the "df_world" nodes
+LegendsParse *parse_df_world(xmlNode *node)
+{
+    LegendsParse *state = calloc(1, sizeof(*state));
+
+    assert(streq("df_world", (char *)node->name));
+
+    for (xmlNode *curr = node->children; curr; curr = curr->next) {
+        if (curr->type == XML_ELEMENT_NODE) {
+            const char *name = (const char *)curr->name;
+
+            if (streq(name, "regions")) {
+                parse_regions(state, curr);
+            } else if (streq(name, "underground_regions")) {
+                parse_underground_regions(state, curr);
+            } else if (streq(name, "sites")) {
+                parse_sites(state, curr);
+            } else if (streq(name, "world_constructions")) {
+                parse_world_constructions(state, curr);
+            } else if (streq(name, "artifacts")) {
+                parse_artifacts(state, curr);
+            } else if (streq(name, "historical_figures")) {
+                parse_historical_figures(state, curr);
+            } else if (streq(name, "entity_populations")) {
+                parse_entity_populations(state, curr);
+            } else if (streq(name, "entities")) {
+                parse_entities(state, curr);
+            } else if (streq(name, "historical_events")) {
+                parse_historical_events(state, curr);
+            } else if (streq(name, "historical_event_collections")) {
+                parse_historical_event_collections(state, curr);
+            } else if (streq(name, "historical_eras")) {
+                parse_historical_eras(state, curr);
+            } else if (streq(name, "written_contents")) {
+                parse_written_contents(state, curr);
+            } else if (streq(name, "poetic_forms")) {
+                parse_poetic_forms(state, curr);
+            } else if (streq(name, "musical_forms")) {
+                parse_musical_forms(state, curr);
+            } else if (streq(name, "dance_forms")) {
+                parse_dance_forms(state, curr);
+            } else {
+                printf("Unknown Element: %s\n", curr->name);
+            }
+        }
+    }
+
+    return state;
+}
 
 void print_node(xmlNode *node)
 {
@@ -44,7 +397,7 @@ int main(int argc, char **argv)
         exit(1);
     }
 
-    print_node(root);
+    LegendsParse *state = parse_df_world(root);
 
     xmlFreeDoc(doc);
 
