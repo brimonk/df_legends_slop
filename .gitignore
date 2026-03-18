@@ -1,0 +1,4 @@
+slop
+*.d
+*.o
+legends/*.xml
