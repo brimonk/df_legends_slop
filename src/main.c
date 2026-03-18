@@ -22,6 +22,12 @@ char *REGION_TYPES[] = {
     "Wetland",
 };
 
+char *UNDERGROUND_TYPES[] = {
+    "cavern",
+    "magma",
+    "underworld",
+};
+
 typedef struct LegendsRegion {
     i32 id;   // 'id' from the XML (mostly for padding)
     i32 type; // index into the REGION_TYPES table
@@ -29,8 +35,9 @@ typedef struct LegendsRegion {
 } LegendsRegion;
 
 typedef struct LegendsUndergroundRegion {
-    int type;
-    char *name;
+    i32 id;
+    i32 type;
+    i32 depth;
 } LegendsUndergroundRegion;
 
 typedef struct LegendsParse {
@@ -38,13 +45,11 @@ typedef struct LegendsParse {
     LegendsUndergroundRegion *underground_regions;
 } LegendsParse;
 
-i32 find_region_type(char *region_type)
+i32 find_enum_string(char **arr, size_t size, char *region_type)
 {
-    for (i32 i = 0; i < ARRSIZE(REGION_TYPES); i++) {
-        if (streq(REGION_TYPES[i], region_type)) {
+    for (i32 i = 0; i < size; i++)
+        if (streq(arr[i], region_type))
             return i;
-        }
-    }
     return -1;
 }
 
@@ -82,11 +87,19 @@ i32 parse_regions(LegendsParse *state, xmlNode *node)
         assert(name);
         assert(type);
 
-        i32 region_idx = find_region_type((char *)type->children->content);
+        i32 region_idx = find_enum_string(REGION_TYPES, ARRSIZE(REGION_TYPES), (char *)type->children->content);
         if (region_idx < 0) {
             printf("could not find %s in region lookup\n", type->children->content);
             assert(region_idx < 0);
         }
+
+        LegendsRegion region = {
+            .id = atoi((char *)id->children->content),
+            .name = strdup((char *)name->children->content),
+            .type = region_idx
+        };
+
+        arrput(state->regions, region);
     }
 
     return count;
@@ -103,6 +116,28 @@ i32 parse_underground_regions(LegendsParse *state, xmlNode *node)
             continue;
 
         assert(streq("underground_region", (char *)curr->name));
+
+        xmlNode *id    = find_by_tag(curr, "id");
+        xmlNode *depth = find_by_tag(curr, "depth");
+        xmlNode *type  = find_by_tag(curr, "type");
+
+        assert(id);
+        assert(depth);
+        assert(type);
+
+        i32 type_idx = find_enum_string(UNDERGROUND_TYPES, ARRSIZE(UNDERGROUND_TYPES), (char *)type->children->content);
+        if (type_idx < 0) {
+            printf("could not find '%s' in type lookup\n", type->children->content);
+            assert(type_idx < 0);
+        }
+
+        LegendsUndergroundRegion underground_region = {
+            .id = atoi((char *)id->children->content),
+            .depth = atoi((char *)depth->children->content),
+            .type = type_idx
+        };
+
+        arrput(state->underground_regions, underground_region);
     }
 
     return count;
