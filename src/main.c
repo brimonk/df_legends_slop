@@ -79,10 +79,45 @@ typedef struct LegendsSite {
     char *name;
 } LegendsSite;
 
+typedef struct LegendsArtifact {
+    i32 id;
+    i32 holder_id;
+    i32 site_id;
+    char *name;        // this is the nicely printed name
+    char *name_string; // this is like the funny dwarf name
+    i32 page_number;
+    i32 page_written_content_id;
+    i32 writing_written_content_id;
+    i32 structure_local_id;
+    i32 subregion_id;
+    i32 abs_tile_x;
+    i32 abs_tile_y;
+    i32 abs_tile_z;
+} LegendsArtifact;
+
+typedef struct LegendsHistoricalEra {
+    i64 start_year;
+    char *name;
+} LegendsHistoricalEra;
+
+typedef struct LegendsEventCollection {
+    i32 id;
+    i32 start_year;
+    i64 start_seconds72;
+    i32 end_year;
+    i64 end_seconds72;
+    i32 *event;
+    i32 type;
+    i32 civ_id;
+    i32 occasion_id;
+    i32 ordinal;
+} LegendsEventCollection;
+
 typedef struct LegendsParse {
     LegendsRegion *regions;
     LegendsUndergroundRegion *underground_regions;
     LegendsSite *sites;
+    LegendsHistoricalEra *historical_eras;
 } LegendsParse;
 
 i32 find_enum_string(char **arr, size_t size, char *region_type)
@@ -389,6 +424,19 @@ i32 parse_historical_eras(LegendsParse *state, xmlNode *node)
             continue;
 
         assert(streq("historical_era", (char *)curr->name));
+
+        xmlNode *name       = find_by_tag(curr, "name");
+        xmlNode *start_year = find_by_tag(curr, "start_year");
+
+        assert(name);
+        assert(start_year);
+
+        LegendsHistoricalEra era = {
+            .name = strdup((char *)name->children->content),
+            .start_year = atol((char *)start_year->children->content),
+        };
+
+        arrput(state->historical_eras, era);
     }
 
     return count;
@@ -549,6 +597,11 @@ int main(int argc, char **argv)
     }
 
     LegendsParse *state = parse_df_world(root);
+
+    printf("regions            : %ld\n", arrlen(state->regions));
+    printf("underground_regions: %ld\n", arrlen(state->underground_regions));
+    printf("sites              : %ld\n", arrlen(state->sites));
+    printf("historical_eras    : %ld\n", arrlen(state->historical_eras));
 
     xmlFreeDoc(doc);
 
